@@ -6,38 +6,73 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Vinyl Standby</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;500&display=swap" rel="stylesheet">
 <style>
-  html, body { margin: 0; height: 100%; background: #000; color: #fff;
-    font-family: -apple-system, Helvetica, Arial, sans-serif; overflow: hidden; }
-  #clock { position: fixed; top: 24px; left: 32px; font-size: 48px; font-weight: 300; letter-spacing: 2px; }
-  #stage { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  #vinyl { position: relative; width: min(60vh, 60vw); height: min(60vh, 60vw); border-radius: 50%;
-    background: repeating-radial-gradient(circle at center, #111 0, #111 3px, #1b1b1b 4px, #111 6px);
-    box-shadow: 0 0 60px rgba(255,255,255,0.08);
-    animation: spin 6s linear infinite; animation-play-state: paused; }
+  html, body { margin: 0; height: 100%; overflow: hidden; color: #e8f0ff;
+    font-family: 'Quicksand', -apple-system, Helvetica, sans-serif;
+    background: linear-gradient(160deg, #1d2b4a 0%, #2c4470 55%, #3d5a8c 100%); }
+  #bg { position: fixed; inset: -60px; background-size: cover; background-position: center;
+    filter: blur(60px) saturate(1.2); opacity: 0.35; transition: background-image 1s; }
+  #clock { position: fixed; top: 20px; left: 36px; font-size: 96px; font-weight: 300;
+    letter-spacing: 3px; text-shadow: 0 2px 20px rgba(0,0,0,0.25); z-index: 5; }
+  #stage { position: relative; height: 100%; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; z-index: 2; }
+  #deck { position: relative; width: min(58vh, 58vw); height: min(58vh, 58vw); }
+  #vinyl { position: absolute; inset: 0; border-radius: 50%;
+    background: repeating-radial-gradient(circle at center, #0f1320 0, #0f1320 3px, #1a2033 4px, #0f1320 6px);
+    box-shadow: 0 20px 80px rgba(0,0,0,0.45);
+    animation: spin 8s linear infinite; animation-play-state: paused; will-change: transform; }
   #vinyl.playing { animation-play-state: running; }
   #art { position: absolute; top: 50%; left: 50%; width: 38%; height: 38%;
-    transform: translate(-50%, -50%); border-radius: 50%; object-fit: cover; background: #333; }
+    transform: translate(-50%, -50%); border-radius: 50%; object-fit: cover; background: #33415f; }
   #hole { position: absolute; top: 50%; left: 50%; width: 4%; height: 4%;
-    transform: translate(-50%, -50%); border-radius: 50%; background: #000; }
+    transform: translate(-50%, -50%); border-radius: 50%; background: #1d2b4a; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  #title { margin-top: 32px; font-size: 32px; font-weight: 600; text-align: center; padding: 0 24px; }
-  #artist { margin-top: 8px; font-size: 22px; color: #aaa; text-align: center; }
-  #login { padding: 16px 32px; font-size: 22px; border: 0; border-radius: 40px; background: #1db954; color: #000; font-weight: 600; }
+  #arm { position: absolute; top: -4%; right: -14%; width: 52%; height: 12%;
+    transform-origin: 92% 50%; transform: rotate(-8deg);
+    transition: transform 1.2s cubic-bezier(.4,0,.2,1); z-index: 4; }
+  #arm.down { transform: rotate(14deg); }
+  #arm .pivot { position: absolute; right: 0; top: 50%; width: 36px; height: 36px; margin-top: -18px;
+    border-radius: 50%; background: #aab6cf; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+  #arm .stick { position: absolute; right: 12px; top: 50%; width: 92%; height: 6px; margin-top: -3px;
+    border-radius: 3px; background: linear-gradient(#dfe7f7, #98a6c4); }
+  #arm .head { position: absolute; left: 0; top: 50%; width: 34px; height: 20px; margin-top: -10px;
+    border-radius: 4px; background: #2b3550; }
+  #title { margin-top: 36px; font-size: 34px; font-weight: 500; text-align: center; padding: 0 24px; }
+  #artist { margin-top: 6px; font-size: 22px; color: #b6c6e6; text-align: center; }
+  #controls { margin-top: 22px; display: flex; gap: 34px; align-items: center; }
+  #controls button { background: rgba(255,255,255,0.12); border: 0; color: #fff; width: 64px; height: 64px;
+    border-radius: 50%; font-size: 26px; backdrop-filter: blur(8px); }
+  #controls button#play { width: 78px; height: 78px; font-size: 32px; background: rgba(255,255,255,0.22); }
+  #controls button:active { transform: scale(0.92); }
+  #login { padding: 16px 32px; font-size: 22px; border: 0; border-radius: 40px;
+    background: #7fb2ff; color: #10213f; font-weight: 500; font-family: inherit; }
+  #msg { margin-top: 12px; font-size: 16px; color: #ffd7a3; text-align: center; min-height: 20px; }
 </style>
 </head>
 <body>
+<div id="bg"></div>
 <div id="clock"></div>
 <div id="stage">
   <button id="login" style="display:none">Connect Spotify</button>
-  <div id="vinyl"><img id="art" alt=""><div id="hole"></div></div>
+  <div id="deck">
+    <div id="vinyl"><img id="art" alt=""><div id="hole"></div></div>
+    <div id="arm"><div class="head"></div><div class="stick"></div><div class="pivot"></div></div>
+  </div>
   <div id="title">Nothing playing</div>
   <div id="artist"></div>
+  <div id="controls">
+    <button id="prev">&#9198;</button>
+    <button id="play">&#9654;</button>
+    <button id="next">&#9197;</button>
+  </div>
+  <div id="msg"></div>
 </div>
 <script>
-const CLIENT_ID = "bca66ff575e34791b4fc69031754c638";
+const CLIENT_ID = " bca66ff575e34791b4fc69031754c638";
 const REDIRECT_URI = "https://pabloali05.github.io/vinyl/";
-const SCOPE = "user-read-currently-playing user-read-playback-state";
+const SCOPE = "user-read-currently-playing user-read-playback-state user-modify-playback-state";
 
 // Clock
 function tick() {
@@ -97,26 +132,70 @@ async function getToken() {
   return localStorage.getItem("access");
 }
 
+// Playback controls
+let isPlaying = false;
+function setMsg(t) {
+  const m = document.getElementById("msg");
+  m.textContent = t;
+  if (t) setTimeout(() => { if (m.textContent === t) m.textContent = ""; }, 4000);
+}
+async function control(method, path) {
+  const token = await getToken();
+  if (!token) return;
+  const r = await fetch("https://api.spotify.com/v1/me/player/" + path,
+    { method, headers: { Authorization: "Bearer " + token } });
+  if (r.status === 403) {
+    setMsg("Reconnect Spotify to allow controls");
+    localStorage.removeItem("access"); localStorage.removeItem("refresh");
+    document.getElementById("login").style.display = "block";
+  } else if (r.status === 404) {
+    setMsg("Start Spotify on a device first");
+  }
+  setTimeout(update, 400);
+}
+document.getElementById("play").onclick = () => control("PUT", isPlaying ? "pause" : "play");
+document.getElementById("next").onclick = () => control("POST", "next");
+document.getElementById("prev").onclick = () => control("POST", "previous");
+
 // Now playing
+let lastArt = "";
 async function update() {
   const token = await getToken();
-  if (!token) { document.getElementById("login").style.display = "block";
-    document.getElementById("vinyl").style.display = "none"; return; }
+  if (!token) {
+    document.getElementById("login").style.display = "block";
+    document.getElementById("deck").style.display = "none";
+    document.getElementById("controls").style.display = "none";
+    return;
+  }
+  document.getElementById("login").style.display = "none";
+  document.getElementById("deck").style.display = "block";
+  document.getElementById("controls").style.display = "flex";
   const r = await fetch("https://api.spotify.com/v1/me/player/currently-playing",
     { headers: { Authorization: "Bearer " + token } });
   const vinyl = document.getElementById("vinyl");
+  const arm = document.getElementById("arm");
   if (r.status !== 200) {
-    vinyl.classList.remove("playing");
+    isPlaying = false;
+    vinyl.classList.remove("playing"); arm.classList.remove("down");
+    document.getElementById("play").innerHTML = "&#9654;";
     document.getElementById("title").textContent = "Nothing playing";
     document.getElementById("artist").textContent = "";
     return;
   }
   const j = await r.json();
   if (!j.item) return;
-  document.getElementById("art").src = j.item.album.images[0].url;
+  const art = j.item.album.images[0].url;
+  if (art !== lastArt) {
+    lastArt = art;
+    document.getElementById("art").src = art;
+    document.getElementById("bg").style.backgroundImage = "url('" + art + "')";
+  }
   document.getElementById("title").textContent = j.item.name;
   document.getElementById("artist").textContent = j.item.artists.map(a => a.name).join(", ");
-  vinyl.classList.toggle("playing", j.is_playing);
+  isPlaying = j.is_playing;
+  vinyl.classList.toggle("playing", isPlaying);
+  arm.classList.toggle("down", isPlaying);
+  document.getElementById("play").innerHTML = isPlaying ? "&#9208;" : "&#9654;";
 }
 document.getElementById("login").onclick = login;
 update(); setInterval(update, 3000);
