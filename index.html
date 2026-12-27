@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Vinyl Standby</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #fff;
+    font-family: -apple-system, Helvetica, Arial, sans-serif; overflow: hidden; }
+  #clock { position: fixed; top: 24px; left: 32px; font-size: 48px; font-weight: 300; letter-spacing: 2px; }
+  #stage { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #vinyl { position: relative; width: min(60vh, 60vw); height: min(60vh, 60vw); border-radius: 50%;
+    background: repeating-radial-gradient(circle at center, #111 0, #111 3px, #1b1b1b 4px, #111 6px);
+    box-shadow: 0 0 60px rgba(255,255,255,0.08);
+    animation: spin 6s linear infinite; animation-play-state: paused; }
+  #vinyl.playing { animation-play-state: running; }
+  #art { position: absolute; top: 50%; left: 50%; width: 38%; height: 38%;
+    transform: translate(-50%, -50%); border-radius: 50%; object-fit: cover; background: #333; }
+  #hole { position: absolute; top: 50%; left: 50%; width: 4%; height: 4%;
+    transform: translate(-50%, -50%); border-radius: 50%; background: #000; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #title { margin-top: 32px; font-size: 32px; font-weight: 600; text-align: center; padding: 0 24px; }
+  #artist { margin-top: 8px; font-size: 22px; color: #aaa; text-align: center; }
+  #login { padding: 16px 32px; font-size: 22px; border: 0; border-radius: 40px; background: #1db954; color: #000; font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="clock"></div>
+<div id="stage">
+  <button id="login" style="display:none">Connect Spotify</button>
+  <div id="vinyl"><img id="art" alt=""><div id="hole"></div></div>
+  <div id="title">Nothing playing</div>
+  <div id="artist"></div>
+</div>
+<script>
+const CLIENT_ID = "bca66ff575e34791b4fc69031754c638";
+const REDIRECT_URI = "https://pabloali05.github.io/vinyl/";
+const SCOPE = "user-read-currently-playing user-read-playback-state";
+
+// Clock
+function tick() {
+  const d = new Date();
+  document.getElementById("clock").textContent =
+    d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+tick(); setInterval(tick, 1000);
+
+// Login with PKCE (no secret needed)
+function rand(n) {
+  const c = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  return Array.from(crypto.getRandomValues(new Uint8Array(n)), x => c[x % c.length]).join("");
+}
+async function sha256(s) {
+  return crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+}
+function b64url(buf) {
+  return btoa(String.fromCharCode(...new Uint8Array(buf)))
+    .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+async function login() {
+  const verifier = rand(64);
+  localStorage.setItem("verifier", verifier);
+  const challenge = b64url(await sha256(verifier));
+  const p = new URLSearchParams({
+    client_id: CLIENT_ID, response_type: "code", redirect_uri: REDIRECT_URI,
+    scope: SCOPE, code_challenge_method: "S256", code_challenge: challenge
+  });
+  location.href = "https://accounts.spotify.com/authorize?" + p;
+}
+async function tokenRequest(params) {
+  const r = await fetch("https://accounts.spotify.com/api/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(params)
+  });
+  const j = await r.json();
+  if (j.access_token) {
+    localStorage.setItem("access", j.access_token);
+    if (j.refresh_token) localStorage.setItem("refresh", j.refresh_token);
+    localStorage.setItem("expires", Date.now() + j.expires_in * 1000);
+  }
+  return j;
+}
+async function getToken() {
+  const code = new URLSearchParams(location.search).get("code");
+  if (code) {
+    await tokenRequest({ client_id: CLIENT_ID, grant_type: "authorization_code", code,
+      redirect_uri: REDIRECT_URI, code_verifier: localStorage.getItem("verifier") });
+    history.replaceState({}, "", REDIRECT_URI);
+  }
+  if (Date.now() > Number(localStorage.getItem("expires") || 0) - 60000 && localStorage.getItem("refresh")) {
+    await tokenRequest({ client_id: CLIENT_ID, grant_type: "refresh_token",
+      refresh_token: localStorage.getItem("refresh") });
+  }
+  return localStorage.getItem("access");
+}
+
+// Now playing
+async function update() {
+  const token = await getToken();
+  if (!token) { document.getElementById("login").style.display = "block";
+    document.getElementById("vinyl").style.display = "none"; return; }
+  const r = await fetch("https://api.spotify.com/v1/me/player/currently-playing",
+    { headers: { Authorization: "Bearer " + token } });
+  const vinyl = document.getElementById("vinyl");
+  if (r.status !== 200) {
+    vinyl.classList.remove("playing");
+    document.getElementById("title").textContent = "Nothing playing";
+    document.getElementById("artist").textContent = "";
+    return;
+  }
+  const j = await r.json();
+  if (!j.item) return;
+  document.getElementById("art").src = j.item.album.images[0].url;
+  document.getElementById("title").textContent = j.item.name;
+  document.getElementById("artist").textContent = j.item.artists.map(a => a.name).join(", ");
+  vinyl.classList.toggle("playing", j.is_playing);
+}
+document.getElementById("login").onclick = login;
+update(); setInterval(update, 3000);
+
+// Keep the screen awake
+if ("wakeLock" in navigator) navigator.wakeLock.request("screen").catch(() => {});
+</script>
+</body>
+</html>
