@@ -5,13 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1b2a5c">
 <title>Vinyl Standby</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=Space+Grotesk:wght@400;600&display=swap" rel="stylesheet">
 <style>
   :root { --accent: #ff5e8a; --accent2: #ffd24a; }
-  html, body { margin: 0; height: 100%; overflow: hidden; color: #fff;
+  html { height: 100%; background: #1b2a5c; }
+  body { margin: 0; position: fixed; top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: 100%;
+    overflow: hidden; color: #fff;
     font-family: 'Space Grotesk', -apple-system, Helvetica, sans-serif;
     background: linear-gradient(135deg, #1b2a5c 0%, #3a2d7a 45%, #6b3fa0 100%); }
   #bg { position: fixed; inset: -80px; background-size: cover; background-position: center;
@@ -29,12 +32,10 @@
     align-items: center; justify-content: center; }
   #deck { position: relative; width: min(86vw, 78vh * 1.55); height: min(55vh, 55vw); display: flex;
     align-items: center; justify-content: center; }
-  /* the record sliding out from behind the sleeve */
   #vinylWrap { position: absolute; height: 100%; aspect-ratio: 1; left: 50%; top: 0;
     transform: translateX(-2%); z-index: 1; }
   #vinyl { width: 100%; height: 100%; border-radius: 50%; position: relative;
     background:
-      radial-gradient(circle at center, transparent 0 17%, rgba(255,255,255,0.0) 17.5%),
       repeating-radial-gradient(circle at center, #0d0d14 0, #0d0d14 2px, #1d1d2b 3px, #0d0d14 5px);
     box-shadow: 0 24px 70px rgba(0,0,0,0.55);
     animation: spin 5.5s linear infinite; animation-play-state: paused; will-change: transform; }
@@ -47,12 +48,11 @@
   #hole { position: absolute; top: 50%; left: 50%; width: 5%; height: 5%; border-radius: 50%;
     transform: translate(-50%, -50%); background: #1b2a5c; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  /* the album sleeve, big square on the left */
   #sleeve { position: absolute; height: 100%; aspect-ratio: 1; right: 50%; top: 0; z-index: 3;
     margin-right: -2%; border-radius: 14px; overflow: hidden; background: #2d3a73;
     box-shadow: 0 28px 80px rgba(0,0,0,0.6), 0 0 0 4px rgba(255,255,255,0.08); }
   #art { width: 100%; height: 100%; object-fit: cover; display: block; }
-  /* tonearm, pure decoration */
+  /* tonearm, pure decoration. Resting = swung away. Playing (.down) = on the record. */
   #arm { position: absolute; z-index: 4; width: 46%; height: 8%; right: -6%; top: -6%;
     transform-origin: 90% 50%; transform: rotate(-24deg); transition: transform 1.6s cubic-bezier(.45,0,.2,1); }
   #arm.down { transform: rotate(22deg); }
